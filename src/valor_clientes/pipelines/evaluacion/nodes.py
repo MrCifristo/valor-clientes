@@ -1,10 +1,10 @@
 """Nodos de evaluación: métricas técnicas y de negocio, interpretación y campaña.
 
 Toda comparación se hace sobre los clientes de prueba, que no se usaron ni para
-entrenar ni para elegir hiperparámetros. Además del modelo se reportan cuatro
-referencias: la línea base («gastará lo mismo que antes»), elegir al azar, una
+entrenar ni para elegir hiperparámetros. Además del modelo se reportan tres
+referencias: la línea base («gastará lo mismo que antes»), elegir al azar y una
 referencia casi óptima (el promedio de entrenamiento según las unidades por
-compra) y el oráculo (el gasto real, inalcanzable).
+compra), que marca el techo de lo que se puede predecir.
 """
 
 from __future__ import annotations
@@ -26,6 +26,11 @@ from valor_clientes.modelo import captura_top
 logger = logging.getLogger(__name__)
 
 PREDICTORES = ["linea_base", "lineal", "gradient_boosting", "referencia_casi_optima"]
+
+
+def _variables(seleccion: dict[str, Any]) -> list[str]:
+    """Variables con las que se entrenó el modelo final."""
+    return seleccion["candidatos"][seleccion["modelo_final"]]["variables"]
 
 
 def _dias(inicio: str, fin: str) -> int:
@@ -57,7 +62,7 @@ def predecir_prueba(  # noqa: PLR0913
         Una fila por cliente de prueba con el gasto real y cada predicción;
         ``final`` es la del modelo elegido.
     """
-    variables = seleccion["candidatos"]["lineal"]["variables"]
+    variables = _variables(seleccion)
     objetivo = parametros["objetivo"]
     factor = _dias(ventanas["corte"], ventanas["fin_objetivo"]) / _dias(
         ventanas["inicio_observacion"], ventanas["corte"]
@@ -128,11 +133,10 @@ def calcular_metricas(
     seleccion: dict[str, Any],
     parametros: dict[str, Any],
 ) -> dict[str, Any]:
-    """Compara al modelo contra la línea base, el azar y el óptimo.
+    """Compara al modelo contra la línea base, el azar y la referencia casi óptima.
 
     La métrica de negocio es la captura: el % del gasto futuro total que queda
-    en el top ``fraccion_campana`` de clientes elegido por cada enfoque. Se
-    expresa también como % de la brecha entre el azar y el oráculo que se cierra.
+    en el top ``fraccion_campana`` de clientes elegido por cada enfoque.
 
     Args:
         predicciones: Salida de :func:`predecir_prueba`.
@@ -148,12 +152,6 @@ def calcular_metricas(
     f = parametros["fraccion_campana"]
     real = predicciones["real"]
     por_modelo = {p: _metricas(real, predicciones[p], fracciones) for p in PREDICTORES}
-    oraculo = {str(x): captura_top(real, real, x) for x in fracciones}
-    for m in por_modelo.values():
-        m["pct_brecha_cerrada"] = {
-            k: float((c - float(k)) / (oraculo[k] - float(k)) * 100)
-            for k, c in m["captura"].items()
-        }
     final = seleccion["modelo_final"]
     mejora = _bootstrap_mejora(
         real.to_numpy(),
@@ -174,14 +172,13 @@ def calcular_metricas(
         "fraccion_campana": f,
         "por_modelo": por_modelo,
         "captura_aleatorio": {str(x): x for x in fracciones},
-        "captura_oraculo": oraculo,
         "mejora_captura_vs_linea_base": mejora,
         "impacto": {
             "puntos_porcentuales_adicionales": float(dif * 100),
             "mejora_relativa_pct": float(
                 dif / por_modelo["linea_base"]["captura"][clave] * 100
             ),
-            "gasto_total_base_mar_abr": gasto_total,
+            "gasto_total_objetivo": gasto_total,
             "gasto_adicional_cubierto_por_la_campana": float(dif * gasto_total),
             "nota": (
                 "Gasto futuro adicional que queda dentro de la campaña al elegir a "
@@ -191,12 +188,11 @@ def calcular_metricas(
         },
     }
     logger.info(
-        "Captura top %.0f%%: línea base %.1f%%, %s %.1f%%, oráculo %.1f%%",
+        "Captura top %.0f%%: línea base %.1f%%, %s %.1f%%",
         f * 100,
         por_modelo["linea_base"]["captura"][clave] * 100,
         final,
         por_modelo[final]["captura"][clave] * 100,
-        oraculo[clave] * 100,
     )
     return resultado
 
@@ -224,7 +220,7 @@ def explicar_modelo(
     Returns:
         Importancias ordenadas de mayor a menor y, si aplica, coeficientes.
     """
-    variables = seleccion["candidatos"]["lineal"]["variables"]
+    variables = _variables(seleccion)
     muestra = prueba.sample(
         min(len(prueba), parametros["muestra_importancia"]),
         random_state=parametros["semilla"],
@@ -274,8 +270,9 @@ def auditar_ciudades(
         error absoluto medio y sesgo medio (predicho − real).
     """
     p = predicciones.copy()
-    corte = p["final"].quantile(1 - parametros["fraccion_campana"])
-    p["elegido"] = p["final"] >= corte
+    # Mismo criterio que captura_top y puntuar_clientes: el top-k exacto por rango.
+    k = round(len(p) * parametros["fraccion_campana"])
+    p["elegido"] = p["final"].rank(ascending=False, method="first") <= k
     p["error_abs"] = (p["final"] - p["real"]).abs()
     p["sesgo"] = p["final"] - p["real"]
     tabla = p.groupby("ciudad").agg(
@@ -300,6 +297,8 @@ def puntuar_clientes(
 
     Usa el comportamiento más reciente (mar–abr, ventana de duración similar
     a la de entrenamiento: 61 vs. 59 días) para pronosticar los dos meses siguientes.
+    Por esos dos días de diferencia, las variables de conteo salen ~3% más altas:
+    ``valor_predicho`` sirve para **ordenar** a los clientes, no como pronóstico exacto.
 
     Args:
         ventas: Ventas primarias.
@@ -313,7 +312,7 @@ def puntuar_clientes(
         Un cliente por fila, ordenados de mayor a menor valor predicho, con su
         percentil, segmento y si entra a la campaña.
     """
-    variables = seleccion["candidatos"]["lineal"]["variables"]
+    variables = _variables(seleccion)
     recientes = resumir_clientes(ventas, ventanas["corte"], ventanas["fin_objetivo"])
     x = recientes.reindex(columns=variables, fill_value=0.0)
     lista = pd.DataFrame(
@@ -351,14 +350,8 @@ def graficar_captura(metricas: dict[str, Any]) -> plt.Figure:
         f"{nombre_final[final]}\n(Optuna)": metricas["por_modelo"][final]["captura"][
             clave
         ],
-        "Oráculo\n(conoce el futuro)": metricas["captura_oraculo"][clave],
     }
-    colores = [
-        estilo.COLOR_RUIDO,
-        estilo.COLOR_RUIDO,
-        estilo.COLOR_SENAL,
-        estilo.COLOR_EJE,
-    ]
+    colores = [estilo.COLOR_RUIDO, estilo.COLOR_RUIDO, estilo.COLOR_SENAL]
     fig, ax = plt.subplots(figsize=(8, 4.4), facecolor=estilo.COLOR_FONDO)
     valores = [v * 100 for v in barras.values()]
     ax.bar(list(barras), valores, color=colores, width=0.55)

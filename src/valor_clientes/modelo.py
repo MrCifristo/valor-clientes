@@ -1,8 +1,9 @@
 """Piezas comunes del modelo de valor futuro.
 
-Las usan los pipelines ``entrenamiento`` y ``evaluacion``: qué variables entran,
-cómo se arma cada familia de modelo y cómo se mide la métrica de negocio.
-Tenerlas en un solo lugar garantiza que ambos pipelines midan lo mismo.
+Las usan los pipelines ``entrenamiento``, ``evaluacion``, ``exploracion`` y
+``segmentacion``: qué variables entran, cómo se arma cada familia de modelo y
+cómo se mide la métrica de negocio. Tenerlas en un solo lugar garantiza que
+todos los pipelines midan lo mismo.
 """
 
 from __future__ import annotations

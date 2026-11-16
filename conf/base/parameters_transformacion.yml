@@ -1,4 +1,4 @@
-# Ventanas temporales compartidas por transformacion y exploracion.
+# Ventanas temporales compartidas por transformacion, exploracion, evaluacion y segmentacion.
 # Las ventas van del 1-ene al 9-may-2018; mayo está incompleto y no se usa como objetivo.
 ventanas:
   inicio_observacion: "2018-01-01"

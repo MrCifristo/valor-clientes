@@ -21,6 +21,7 @@ from sklearn.preprocessing import StandardScaler
 
 from valor_clientes import estilo
 from valor_clientes.clientes import resumir_clientes
+from valor_clientes.modelo import seleccionar_variables
 
 logger = logging.getLogger(__name__)
 
@@ -70,7 +71,7 @@ def medir_estabilidad(ventas: pd.DataFrame, ventanas: dict[str, str]) -> dict[st
     a, b = _periodos(ventas, ventanas)
     rasgos = [r for r in ETIQUETAS if r != "mezcla_categorias"]
     correlaciones = {r: float(a[r].corr(b[r])) for r in rasgos}
-    categorias = [c for c in a.columns if c.startswith("cat_")]
+    categorias = seleccionar_variables(a.columns, ["cat_*"])
     correlaciones["mezcla_categorias"] = float(
         np.mean([a[c].corr(b[c]) for c in categorias])
     )
@@ -92,17 +93,6 @@ def medir_estabilidad(ventas: pd.DataFrame, ventanas: dict[str, str]) -> dict[st
         "Estabilidad entre periodos: %s", resultado["correlacion_entre_periodos"]
     )
     return resultado
-
-
-def _columnas(conjunto: list[str], disponibles: pd.Index) -> list[str]:
-    """Expande comodines como ``cat_*`` a las columnas existentes."""
-    columnas: list[str] = []
-    for c in conjunto:
-        if c.endswith("*"):
-            columnas += [d for d in disponibles if d.startswith(c[:-1])]
-        else:
-            columnas.append(c)
-    return columnas
 
 
 def evaluar_segmentacion(
@@ -129,7 +119,7 @@ def evaluar_segmentacion(
     muestra = min(parametros["muestra_silueta"], len(a))
     resultado: dict[str, Any] = {}
     for nombre, conjunto in parametros["conjuntos_segmentacion"].items():
-        cols = _columnas(conjunto, a.columns)
+        cols = seleccionar_variables(a.columns, conjunto)
         xa = StandardScaler().fit_transform(a[cols])
         xb = StandardScaler().fit_transform(b[cols])
         resultado[nombre] = {"variables": cols, "por_k": {}}
@@ -216,7 +206,7 @@ def perfilar_tiempo(ventas: pd.DataFrame) -> dict[str, Any]:
     diario = ventas.groupby(ventas["fecha"].dt.normalize())["ingreso"].sum()
     # Un día de la semana se compara por su promedio diario: el periodo no tiene
     # el mismo número de lunes que de domingos.
-    dia_semana = diario.groupby(diario.index.dayofweek).mean()
+    dia_semana = diario.groupby(diario.index.day_of_week).mean()
     return {
         "pct_ventas_por_hora_min_max": [
             round(float(por_hora.min()), 3),

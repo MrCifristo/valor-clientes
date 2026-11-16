@@ -189,5 +189,10 @@ def construir_ventas_primarias(
     v = ventas.merge(prod, on="producto_id", how="inner").merge(
         cli, on="cliente_id", how="inner"
     )
+    logger.info(
+        "Ventas primarias: %d de %d filas con producto y cliente válidos",
+        len(v),
+        len(ventas),
+    )
     v["ingreso"] = v["precio"] * v["cantidad"] * (1 - v["descuento"])
     return v.sort_values("venta_id").reset_index(drop=True)

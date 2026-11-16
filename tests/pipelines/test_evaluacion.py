@@ -1,4 +1,5 @@
 import matplotlib.pyplot as plt
+import pandas as pd
 import pytest
 
 from valor_clientes.pipelines.entrenamiento.nodes import (
@@ -62,12 +63,12 @@ def test_predicciones_tienen_todos_los_enfoques(entrenado):
         assert pred[col].notna().all()
 
 
-def test_metricas_ordenan_azar_modelo_y_oraculo(entrenado):
+def test_metricas_ordenan_azar_y_modelo(entrenado):
     m = calcular_metricas(
         entrenado["pred"], entrenado["tabla"], entrenado["seleccion"], EVALUACION
     )
     final = m["por_modelo"][m["modelo_final"]]["captura"]["0.2"]
-    assert 0.2 < final <= m["captura_oraculo"]["0.2"]
+    assert 0.2 < final <= 1
     # En los datos simulados la cantidad por cliente es la señal: el modelo
     # debe ganarle a la línea base, que arrastra el azar de la frecuencia.
     assert (
@@ -107,3 +108,17 @@ def test_auditoria_y_lista_de_campana(entrenado):
     assert set(lista["segmento"]) == {"Top", "Alto", "Medio", "Bajo"}
     assert (lista.loc[lista["en_campana"], "segmento"] == "Top").all()
     plt.close(graficar_prediccion(entrenado["pred"]))
+
+
+def test_auditoria_elige_exactamente_la_fraccion_aun_con_empates():
+    pred = pd.DataFrame(
+        {
+            "cliente_id": range(10),
+            "ciudad": ["A"] * 5 + ["B"] * 5,
+            "real": [1.0] * 10,
+            "final": [5.0, 5.0, 5.0, 1, 1, 1, 1, 1, 1, 1],
+        }
+    )
+    audit = auditar_ciudades(pred, {"fraccion_campana": 0.2})
+    elegidos = (audit["clientes"] * audit["pct_elegidos"] / 100).sum()
+    assert elegidos == pytest.approx(2)

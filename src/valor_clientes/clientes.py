@@ -1,8 +1,9 @@
 """Resumen del comportamiento de cada cliente en una ventana de tiempo.
 
-Lo usan dos pipelines: ``transformacion`` (variables del modelo) y ``exploracion``
-(comparar el mismo cliente en dos periodos). Mantenerlo en un solo lugar garantiza
-que ambos midan exactamente lo mismo.
+Lo usan ``transformacion`` (variables del modelo), ``exploracion`` (comparar el
+mismo cliente en dos periodos), ``evaluacion`` (lista de campaña) y
+``segmentacion`` (estabilidad de los grupos). Mantenerlo en un solo lugar
+garantiza que todos midan exactamente lo mismo.
 """
 
 from __future__ import annotations

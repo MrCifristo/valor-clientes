@@ -49,3 +49,28 @@ def test_tabla_modelo_objetivo_coincide_con_las_ventas(ventas_sinteticas, ventan
         tabla.loc[comunes, "ingreso_objetivo"], esperado.loc[comunes], check_names=False
     )
     assert tabla["ciudad"].notna().all()
+
+
+def test_venta_justo_en_el_corte_va_al_objetivo(ventanas):
+    # Una venta a las 00:00 del corte es del futuro: cuenta en el objetivo y no
+    # en las variables.
+    ventas = pd.DataFrame(
+        {
+            "venta_id": [1, 2, 3],
+            "cliente_id": [7, 7, 7],
+            "fecha": pd.to_datetime(
+                ["2018-02-28 23:59:59", "2018-03-01 00:00:00", "2018-05-01 00:00:00"]
+            ),
+            "cantidad": [2, 2, 2],
+            "precio": [10.0, 10.0, 10.0],
+            "descuento": [0.0, 0.0, 0.0],
+            "ingreso": [20.0, 30.0, 40.0],
+            "categoria": ["Dairy", "Dairy", "Dairy"],
+            "ciudad": ["Dayton", "Dayton", "Dayton"],
+        }
+    )
+    tabla = construir_tabla_modelo(ventas, ventanas).set_index("cliente_id")
+    assert tabla.loc[7, "n_compras"] == 1
+    assert tabla.loc[7, "ingreso"] == 20.0
+    # La venta del 1-may queda fuera: fin_objetivo es excluido.
+    assert tabla.loc[7, "ingreso_objetivo"] == 30.0

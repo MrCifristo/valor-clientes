@@ -1,4 +1,4 @@
-"""Project pipelines."""
+"""Registro de los pipelines del proyecto."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from kedro.pipeline import Pipeline
 
 
 def register_pipelines() -> dict[str, Pipeline]:
-    """Register the project's pipelines.
+    """Registra los pipelines; ``__default__`` los corre todos.
 
     Returns:
-        A mapping from pipeline names to ``Pipeline`` objects.
+        Un diccionario de nombre de pipeline a ``Pipeline``.
     """
     pipelines = find_pipelines(raise_errors=True)
     pipelines["__default__"] = sum(pipelines.values())
