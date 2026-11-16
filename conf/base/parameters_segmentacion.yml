@@ -1,0 +1,12 @@
+# Parámetros del pipeline segmentacion.
+segmentacion:
+  semilla: 42
+  # Variables de valor de ene–feb: lo único del cliente que se repite entre periodos
+  # (ver exploracion: ARI 0.78 con estas dos variables, ~0 con hábitos y categorías).
+  variables: [unidades_por_compra, ticket_medio]
+  # Un nombre por grupo, de menor a mayor gasto; su número fija k de K-Means.
+  # Con 4 grupos el de mayor valor queda cerca del tamaño de la campaña (20%).
+  nombres: [Compra pequeña, Compra mediana, Compra grande, Compra muy grande]
+  muestra_silueta: 5000
+  # La comprobación de variables de grupo usa la fraccion_campana de evaluacion y
+  # la tolerancia_rmse de modelo, para medir igual que la selección de modelo.

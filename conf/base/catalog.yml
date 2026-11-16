@@ -161,3 +161,40 @@ grafica_prediccion:
   type: matplotlib.MatplotlibDataset
   filepath: data/08_reporting/prediccion_vs_real.png
   save_args: {dpi: 200}
+
+# --- Segmentación -----------------------------------------------------------
+grupos_clientes:
+  type: pandas.CSVDataset
+  filepath: data/07_model_output/grupos_clientes.csv
+
+modelo_grupos:
+  type: pickle.PickleDataset
+  filepath: data/06_models/modelo_grupos.pkl
+
+perfil_segmentos:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/perfil_segmentos.csv
+
+mezcla_categorias_segmento:
+  type: pandas.CSVDataset
+  filepath: data/08_reporting/mezcla_categorias_segmento.csv
+
+resumen_segmentacion:
+  type: json.JSONDataset
+  filepath: data/08_reporting/resumen_segmentacion.json
+  save_args: {indent: 2, ensure_ascii: false}
+
+comprobacion_variables_grupo:
+  type: json.JSONDataset
+  filepath: data/08_reporting/comprobacion_variables_grupo.json
+  save_args: {indent: 2, ensure_ascii: false}
+
+grafica_segmentos:
+  type: matplotlib.MatplotlibDataset
+  filepath: data/08_reporting/segmentos_valor.png
+  save_args: {dpi: 200}
+
+grafica_categorias_segmento:
+  type: matplotlib.MatplotlibDataset
+  filepath: data/08_reporting/categorias_por_segmento.png
+  save_args: {dpi: 200}

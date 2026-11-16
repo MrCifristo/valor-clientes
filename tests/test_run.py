@@ -12,6 +12,7 @@ def test_pipelines_registrados():
         "exploracion",
         "entrenamiento",
         "evaluacion",
+        "segmentacion",
         "__default__",
     } <= set(pipelines)
     nodos = {n.name for n in pipelines["__default__"].nodes}
@@ -29,4 +30,7 @@ def test_pipelines_registrados():
         "predecir_prueba",
         "calcular_metricas",
         "puntuar_clientes",
+        "segmentar_clientes",
+        "perfilar_segmentos",
+        "comprobar_variables_grupo",
     } <= nodos

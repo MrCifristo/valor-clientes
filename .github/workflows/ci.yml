@@ -60,5 +60,13 @@ jobs:
           test -f data/08_reporting/auditoria_ciudades.csv
           test -f data/08_reporting/captura_campana.png
           test -f data/08_reporting/prediccion_vs_real.png
+          test -f data/07_model_output/grupos_clientes.csv
+          test -f data/06_models/modelo_grupos.pkl
+          test -f data/08_reporting/perfil_segmentos.csv
+          test -f data/08_reporting/mezcla_categorias_segmento.csv
+          test -f data/08_reporting/resumen_segmentacion.json
+          test -f data/08_reporting/comprobacion_variables_grupo.json
+          test -f data/08_reporting/segmentos_valor.png
+          test -f data/08_reporting/categorias_por_segmento.png
           cat data/08_reporting/estabilidad_clientes.json
           python -c "import json; m = json.load(open('data/08_reporting/metricas_modelo.json')); print(json.dumps(m['impacto'], indent=2, ensure_ascii=False))"
