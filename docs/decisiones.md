@@ -95,13 +95,12 @@ Se optimiza RMSE y no la captura del top 20% porque el RMSE apunta al gasto espe
 | Al azar | — | — | — | 10.0% | 20.0% | 30.0% |
 | Línea base | 4,691 | 6,738 | 0.696 | 17.4% | 33.4% | 48.1% |
 | Modelo lineal | 3,273 | 4,688 | 0.853 | 18.6% | 35.3% | 50.0% |
-| Oráculo | 0 | 0 | 1 | 20.9% | 37.7% | 52.1% |
 
 - La línea base pierde porque arrastra el azar de ene–feb: quien compró muchas veces por suerte no repite (regresión a la media).
 - Mejora del top 20% sobre la línea base: +1.94 puntos (+5.8% relativo). IC 95% por bootstrap pareado (1,000 remuestreos): +1.76 a +2.11 puntos; el 100% de los remuestreos muestra mejora.
 - **Impacto:** con el mismo tamaño de campaña, el modelo pone dentro de ella ~39.3 millones más (extrapolado a toda la base desde el conjunto de prueba) de gasto futuro (1.94% de los 2,029 millones de mar–abr). Es gasto *cubierto*, no ingreso incremental: no hay datos de respuesta a campañas para estimar cuánto cambia la compra por recibir la campaña.
 
-**Interpretación.** Permutation importance en prueba: barajar `unidades_por_compra` sube el RMSE en ~12,300; ninguna otra variable pasa de 5. Coeficientes estandarizados: `unidades_por_compra` +11,662 y el resto < 200 en valor absoluto. Las variables derivadas (`unidades_total`, `ticket_medio`, `ingreso`) son colineales con ella, así que sus coeficientes individuales no deben leerse por separado. No se usó SHAP: con una sola variable dominante no agrega información a la importancia por permutación.
+**Interpretación.** Permutation importance en prueba: barajar `unidades_por_compra` sube el RMSE en ~12,300; ninguna otra pasa de 6. Coeficientes estandarizados: `unidades_por_compra` +11,662 y el resto < 200 en valor absoluto. Las variables derivadas (`unidades_total`, `ticket_medio`, `ingreso`) son colineales con ella, así que sus coeficientes individuales no deben leerse por separado. No se usó SHAP: con una sola variable dominante no agrega información a la importancia por permutación.
 
 **Auditoría por ciudad.** Con el top 20% elegido por el modelo, la proporción de clientes elegidos por ciudad va de 12.7% a 27.0% (media 20.0%, ~206 clientes de prueba por ciudad) y el sesgo medio no se aleja de cero de forma sistemática. Las diferencias son del tamaño esperado por el azar con muestras de ese tamaño. El modelo no favorece regiones porque no usa la ciudad. Detalle en `data/08_reporting/auditoria_ciudades.csv`.
 
@@ -115,3 +114,25 @@ Se optimiza RMSE y no la captura del top 20% porque el RMSE apunta al gasto espe
 - **Predecir gasto no es predecir respuesta:** la campaña ideal se dirige a quien cambia su compra por recibirla (modelo de *uplift*), y para eso hace falta un experimento A/B.
 - **Riesgo de concentración:** contactar siempre al mismo top puede saturar a esos clientes y dejar sin atención al resto. Se recomienda reservar una parte de la campaña al azar como grupo de control.
 - **Heterocedasticidad:** el error crece con el gasto (ver `prediccion_vs_real.png`); las predicciones individuales de clientes grandes son menos precisas.
+
+## 7. Segmentación por valor (recomendación del catedrático)
+
+En el avance nos recomendaron probar agrupaciones de clientes por categorías y por las ventas de cada comprador. Lo hicimos en el pipeline `segmentacion`, sin contradecir la sección 1: los grupos se forman con lo que se repite (el valor) y las categorías y ventas se usan para describirlos.
+
+**Grupos.** K-Means con 4 grupos (semilla 42) sobre `unidades_por_compra` y `ticket_medio` de ene–feb, estandarizadas. Silueta 0.53. Los grupos se nombran de menor a mayor gasto: Compra pequeña, mediana, grande y muy grande. Con 4 grupos el de mayor valor (24.3% de los clientes) queda cerca del tamaño de la campaña (20%). Variables, nombres y k en `conf/base/parameters_segmentacion.yml`.
+
+| Grupo | Clientes | Unidades por compra | Gasto por compra | % del gasto mar–abr | Siguen en el grupo |
+|---|---|---|---|---|---|
+| Compra pequeña | 24.7% | 3.6 | 176 | 6.9% | 97.4% |
+| Compra mediana | 25.4% | 9.9 | 481 | 19.3% | 91.8% |
+| Compra grande | 25.6% | 16.3 | 793 | 32.1% | 84.9% |
+| Compra muy grande | 24.3% | 22.4 | 1,120 | 41.8% | 90.8% |
+
+**Estabilidad.** Cada cliente se reasigna con sus compras de mar–abr (mismo escalador, mismos centros): el 91.1% queda en su grupo. Todos los grupos compran ~31 veces en dos meses; lo que cambia es la cantidad por compra.
+
+**Categorías.** Chi-cuadrado de compras por grupo y categoría: p = 0.11 y V de Cramér 0.002. La mezcla es la misma en todos los grupos; en cada categoría, «Compra muy grande» aporta ~42% del gasto y «Compra pequeña» ~7%. No hay una categoría propia de un grupo: la oferta se diferencia por volumen.
+
+**Comprobación en el modelo.** ElasticNet con los hiperparámetros de Optuna, mismos clientes de entrenamiento y prueba, con y sin variables de grupo: grupo (K-Means ajustado solo con entrenamiento), categoría favorita y gasto en cada categoría. RMSE 4,688 → 4,689 (−0.02%), captura del top 20% 35.34% → 35.35%. No supera la tolerancia de 1%, así que el modelo final no cambia.
+
+**Descartado:** un modelo por grupo o por categoría. Con la misma mezcla de categorías en todos los grupos no tiene de dónde ganar y complica la implementación.
+

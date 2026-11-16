@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Valor futuro de los clientes</title>
+<style>
+  @page { size: letter; margin: 2cm 2.1cm 2cm 2.1cm;
+          @bottom-right { content: counter(page); font: 9pt "Helvetica Neue", Arial, sans-serif; color: #52514e; } }
+  :root { --tinta: #0b0b0b; --tinta-2: #52514e; --azul: #2a78d6; --naranja: #eb6834;
+          --linea: #d8d7d2; --fondo-suave: #f3f2ee; }
+  html { font: 10.5pt/1.5 Charter, "Bitstream Charter", Georgia, serif; color: var(--tinta); font-variant-numeric: lining-nums; }
+  body { margin: 0; background: #fff; }
+  h1, h2, h3, .portada, table, figcaption, .nota, .flujo { font-family: "Helvetica Neue", Arial, sans-serif; }
+  h1 { font-size: 21pt; line-height: 1.2; margin: 0 0 6pt; }
+  h2 { font-size: 13.5pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5px solid var(--tinta); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
+  ul, ol { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  .portada { border-bottom: 1px solid var(--linea); padding-bottom: 10pt; margin-bottom: 4pt; }
+  .portada .curso { font-size: 9.5pt; color: var(--tinta-2); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6pt; }
+  .portada .autores { font-size: 10.5pt; margin-top: 6pt; }
+  .portada .meta { font-size: 9pt; color: var(--tinta-2); }
+  .resumen { background: var(--fondo-suave); padding: 9pt 12pt; margin: 12pt 0 4pt; border-left: 3px solid var(--azul); }
+  .resumen p { margin: 0 0 4pt; }
+  .resumen p:last-child { margin: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.8pt; margin: 6pt 0 10pt; break-inside: avoid; }
+  th { text-align: left; font-weight: 600; border-bottom: 1.2px solid var(--tinta); padding: 4pt 6pt; vertical-align: bottom; }
+  td { border-bottom: 1px solid var(--linea); padding: 3.5pt 6pt; vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.grupo { white-space: nowrap; }
+  table.parametros { table-layout: fixed; }
+  table.parametros code { word-break: break-word; }
+  table.partible { break-inside: auto; }
+  tr { break-inside: avoid; }
+  tr.destacado td { font-weight: 600; background: #eef4fc; }
+  table.def td:first-child { width: 24%; font-weight: 600; }
+  figure { margin: 8pt 0 12pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figure.media img { width: 82%; margin: 0 auto; }
+  figcaption { font-size: 8.6pt; color: var(--tinta-2); margin-top: 4pt; line-height: 1.4; }
+  figcaption b { color: var(--tinta); }
+  .nota { font-size: 8.6pt; color: var(--tinta-2); }
+  .flujo { display: flex; align-items: stretch; gap: 0; margin: 8pt 0 4pt; font-size: 7.8pt; break-inside: avoid; }
+  .flujo .paso { flex: 1; border: 1px solid var(--linea); border-top: 3px solid var(--azul); padding: 5pt 5pt; background: #fff; }
+  .flujo .paso.final { border-top-color: var(--naranja); }
+  .flujo .paso b { display: block; font-size: 8.2pt; margin-bottom: 2pt; }
+  .flujo .flecha { align-self: center; padding: 0 3pt; color: var(--tinta-2); font-size: 10pt; }
+  .salto { break-before: page; }
+  a { color: var(--azul); text-decoration: none; }
+  code { font-family: Menlo, monospace; font-size: 8.6pt; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div class="curso">Machine Learning for Business · UFM · Proyecto Final · Reto 3</div>
+  <h1>Valor futuro de los clientes: a quién dirigir la próxima campaña de Marketing</h1>
+  <div class="autores">George Albadr, Gian Paolo y Milton Beltrán</div>
+  <div class="meta">16 de noviembre de 2026 · Repositorio: <a href="https://github.com/MrCifristo/valor-clientes">github.com/MrCifristo/valor-clientes</a></div>
+</div>
+
+<div class="resumen">
+  <p><b>Pregunta.</b> ¿A qué clientes debe dirigir Marketing su próxima campaña, según cuánto van a comprar en los próximos meses?</p>
+  <p><b>Respuesta.</b> A los clientes que compran más unidades cada vez. Un modelo lineal, ajustado con Optuna, predice el gasto de los dos meses siguientes con un R² de 0.85. Si Marketing contacta al 20% de clientes que elige el modelo, la campaña cubre el <b>35.3% del gasto futuro</b>, contra 33.4% de la regla «gastará lo mismo que antes» y 20% al azar: unos <b>39 millones</b> más de gasto dentro de la campaña. Los clientes se agrupan en cuatro grupos por tamaño de compra; el grupo «Compra muy grande» es el 24% de los clientes y deja el 42% del gasto. Las categorías, la región, el horario y el descuento no distinguen a los clientes: todos compran la misma mezcla, así que la campaña debe ser nacional y con el surtido completo.</p>
+</div>
+
+<h2>1. Introducción</h2>
+<p>Una cadena de supermercados registró 6.7 millones de líneas de venta de 98,759 clientes en 96 ciudades entre enero y mayo de 2018. Marketing tiene presupuesto para contactar solo a una parte de esos clientes en su próxima campaña y necesita decidir a quiénes. El reto asignado (comportamiento de compra de los clientes) pide analizar cómo interactúan los clientes con las tiendas y los productos, segmentarlos, describir sus diferencias por región y proponer una estrategia de marketing.</p>
+<p>Antes de elegir la pregunta revisamos qué del comportamiento de cada cliente se repite en el tiempo, porque solo eso sirve para dirigir una campaña. La respuesta definió el proyecto: del cliente se repite <b>cuánto compra</b>, no cuándo ni qué compra. Por eso la pregunta es de valor futuro, y la segmentación se construye sobre ese valor. Seguimos la metodología CRISP-DM y todo el análisis está implementado en un proyecto Kedro reproducible, validado con GitHub Actions en cada cambio.</p>
+
+<h2>2. Problema de negocio</h2>
+<table class="def partible">
+  <tr><td>Contexto</td><td>Una campaña tiene un costo por cliente contactado. Si se contacta a quien va a comprar poco, el presupuesto rinde menos. El gasto de los clientes es muy desigual (de 539 a 73,745 en dos meses), así que elegir bien a quién contactar cambia cuánto del negocio cubre la campaña.</td></tr>
+  <tr><td>Stakeholder</td><td>Gerencia de Marketing, que decide a qué clientes destina el presupuesto de la próxima campaña.</td></tr>
+  <tr><td>Pregunta de negocio</td><td>¿A qué clientes debe dirigir Marketing su próxima campaña, según cuánto van a comprar en los próximos meses?</td></tr>
+  <tr><td>Objetivo analítico</td><td><b>Regresión</b> del valor futuro de cada cliente: con su comportamiento de enero–febrero, predecir su gasto de marzo–abril. Después, ordenar a los clientes por gasto predicho y <b>segmentarlos</b> por valor con K-Means para describir a cada grupo.</td></tr>
+  <tr><td>Métrica de éxito</td><td>Técnica: error del gasto predicho (MAE, RMSE y R²) frente a la línea base. De negocio: <b>captura</b>, el % del gasto futuro total que concentra el 20% de clientes elegido por cada método.</td></tr>
+  <tr><td>Impacto estimado</td><td>Con el mismo tamaño de campaña, elegir con el modelo pone dentro de ella 1.9 puntos más del gasto futuro que la línea base: unos 39 millones de los 2,029 millones de marzo–abril.</td></tr>
+</table>
+
+<h2>3. Datos</h2>
+<p>El dataset del curso tiene siete tablas: ventas (6,758,125 líneas), productos (452), categorías (11), clientes (98,759), ciudades (96), países y empleados. Cada línea de venta trae el cliente, el producto, la cantidad, el descuento y la fecha. Como el reto es sobre clientes, la tabla de empleados no entra al análisis.</p>
+
+<h3>Calidad y limpieza</h3>
+<table class="partible">
+  <tr><th>Problema</th><th class="n">Magnitud</th><th>Tratamiento</th></tr>
+  <tr><td><code>TotalPrice</code> en cero</td><td class="n">100% de las ventas</td><td>Se descarta y se recalcula el ingreso = precio × cantidad × (1 − descuento).</td></tr>
+  <tr><td>Ventas sin fecha</td><td class="n">67,526 (1.0%)</td><td>Se eliminan: no se pueden asignar a un periodo (parámetro configurable).</td></tr>
+  <tr><td>Duplicados por fila y por identificador</td><td class="n">0</td><td>Se mantiene la eliminación de duplicados como salvaguarda.</td></tr>
+  <tr><td>Clientes con el mismo nombre</td><td class="n">4,897</td><td>Todos con dirección distinta: son personas distintas y se conservan.</td></tr>
+  <tr><td>Número de transacción único por línea</td><td class="n">100%</td><td>No hay canastas, así que no se puede hacer análisis de canasta.</td></tr>
+  <tr><td>Cantidades y precios</td><td class="n">1–25 u.; 0.04–99.9</td><td>Sin atípicos: los valores están repartidos de forma pareja. Se valida cantidad ≥ 1 y descuento entre 0 y 1.</td></tr>
+  <tr><td>Mayo incompleto</td><td class="n">9 días</td><td>No se usa como objetivo: la observación es enero–febrero y el objetivo marzo–abril.</td></tr>
+</table>
+
+<h3>Cómo hicimos la exploración (EDA)</h3>
+<p>La exploración siguió seis pasos, cada uno con una pregunta concreta. Está en el notebook <code>notebooks/01_exploracion.ipynb</code>, que lee las salidas del pipeline <code>exploracion</code>, así que todas las cifras se reproducen con <code>kedro run</code>.</p>
+<ol>
+  <li><b>Calidad de los datos.</b> ¿Qué hay que limpiar? El nodo <code>generar_reporte_calidad</code> cuenta faltantes, duplicados, llaves sin pareja entre tablas y rangos de cada columna (tabla anterior).</li>
+  <li><b>Distribuciones.</b> ¿Cómo se ven precio, cantidad y ventas en el tiempo? Precios repartidos parejo de 0 a 100, las 25 cantidades igual de frecuentes e ingreso diario plano (Figura 1): primeras señales de datos generados.</li>
+  <li><b>Frecuencia de compra.</b> ¿Hay clientes más frecuentes que otros? Comparamos la distribución del número de compras con la de un conteo puramente aleatorio (Poisson): coinciden (varianza ÷ media = 0.99).</li>
+  <li><b>Estabilidad del cliente.</b> ¿Qué rasgos se repiten en el mismo cliente? Correlación de cada rasgo entre enero–febrero y marzo–abril (Figura 2).</li>
+  <li><b>Segmentación clásica.</b> ¿Se sostienen los segmentos? K-Means con 3, 4 y 5 grupos sobre tres conjuntos de variables, entrenado por separado en cada periodo, comparando ambos con el ARI (Figura 3).</li>
+  <li><b>Región y tiempo.</b> ¿Cambia el gasto por ciudad, hora, día o descuento? Prueba F entre las 96 ciudades y participación de las ventas por hora y por día.</li>
+</ol>
+<figure>
+  <img src="../figuras/distribuciones.png" alt="Distribución de precios, unidades e ingreso diario">
+  <figcaption><b>Figura 1.</b> Precio de los productos, unidades por línea de venta e ingreso diario. Todo es uniforme o plano.</figcaption>
+</figure>
+<figure class="media">
+  <img src="../figuras/estabilidad_clientes.png" alt="Correlación del mismo rasgo entre periodos">
+  <figcaption><b>Figura 2.</b> Correlación de cada rasgo del mismo cliente entre enero–febrero y marzo–abril (98,759 clientes). Solo se repiten las unidades por compra, el gasto por compra y el gasto total.</figcaption>
+</figure>
+<figure class="media">
+  <img src="../figuras/segmentacion_kmeans.png" alt="Coincidencia de los segmentos K-Means entre periodos">
+  <figcaption><b>Figura 3.</b> Coincidencia (ARI) entre los segmentos K-Means de cada periodo, con 4 grupos. Solo los grupos por valor se repiten.</figcaption>
+</figure>
+<h3>Qué encontramos</h3>
+<ul>
+  <li><b>Cada cliente compra siempre la misma cantidad por línea</b> (99.98% de los clientes). Es el rasgo que define su valor.</li>
+  <li><b>La frecuencia es azar:</b> el número de compras sigue una distribución de Poisson y su correlación entre periodos es 0.00. Lo mismo pasa con la recencia, los días con compra y el uso de descuentos.</li>
+  <li><b>Las categorías no distinguen a nadie:</b> la participación de cada categoría en las compras de un cliente tiene correlación 0.00 entre periodos.</li>
+  <li><b>Los segmentos clásicos no se sostienen:</b> con 4 grupos, los segmentos por hábitos tienen ARI 0.00 y los RFM 0.10; los de valor, 0.78.</li>
+  <li><b>Sin diferencias regionales ni de horario:</b> el gasto por cliente es igual en las 96 ciudades (prueba F, p = 0.83), cada hora del día tiene entre 4.15% y 4.18% de las ventas y se compran 13.0 unidades por línea con o sin descuento.</li>
+</ul>
+<p>Estos patrones indican que el dataset fue generado artificialmente. Lo tratamos como un hallazgo, no como un error: muestra qué variables sirven para decidir y cuáles no.</p>
+
+<h2>4. Métodos</h2>
+<h3>Arquitectura de la solución</h3>
+<div class="flujo">
+  <div class="paso"><b>carga_limpieza</b>Reporte de calidad, limpieza e ingreso recalculado.</div>
+  <div class="flecha">→</div>
+  <div class="paso"><b>transformacion</b>Un cliente por fila: variables de ene–feb, objetivo de mar–abr.</div>
+  <div class="flecha">→</div>
+  <div class="paso"><b>exploracion</b>Estabilidad, K-Means por periodo, región y tiempo.</div>
+  <div class="flecha">→</div>
+  <div class="paso"><b>entrenamiento</b>División 80/20 y Optuna para dos familias de modelos.</div>
+  <div class="flecha">→</div>
+  <div class="paso"><b>evaluacion</b>Métricas, interpretación, auditoría por ciudad y lista de campaña.</div>
+  <div class="flecha">→</div>
+  <div class="paso final"><b>segmentacion</b>Grupos por valor, perfil por categoría y comprobación.</div>
+</div>
+<h3>Cómo armamos el código</h3>
+<ol>
+  <li><b>Primero el notebook, después el pipeline.</b> Cada análisis se probó en un notebook y, cuando funcionó, se pasó a una función de Python (un <i>nodo</i>) con una sola responsabilidad, docstring y tipos. El notebook final ya no calcula nada: lee las salidas del pipeline.</li>
+  <li><b>Nodos agrupados en pipelines por etapa de CRISP-DM.</b> Seis pipelines, del dato crudo a la lista de campaña (diagrama de arriba). Kedro los encadena por los nombres de sus entradas y salidas, y <code>kedro run</code> los corre todos en orden.</li>
+  <li><b>Lo que se repite, en un solo lugar.</b> El resumen de un cliente en una ventana de tiempo (<code>clientes.py</code>) y la construcción de los modelos y la métrica de captura (<code>modelo.py</code>) los comparten varios pipelines. Así el modelo, la exploración y la segmentación miden exactamente lo mismo.</li>
+  <li><b>Sin rutas ni números escritos en el código.</b> Los archivos de entrada y salida están en el catálogo (<code>catalog.yml</code>) y cada decisión numérica (fechas, semillas, intentos de Optuna, tamaño de la campaña, número de grupos) en un archivo de parámetros por pipeline. El Anexo A explica cada uno.</li>
+  <li><b>Pruebas con datos simulados.</b> 33 pruebas con pytest sobre ventas simuladas en las que la cantidad por cliente es fija y todo lo demás es azar, como en los datos reales. Verifican, entre otras cosas, que las variables no usen el futuro y que la venta justo en la fecha de corte vaya al objetivo.</li>
+  <li><b>Validación automática.</b> El dataset completo (520 MB) no cabe en GitHub, así que el CI corre el pipeline completo con una muestra de 2,000 clientes con todas sus compras (<code>kedro run --env muestra</code>), después de Ruff y de las pruebas, y verifica que existan todas las salidas.</li>
+</ol>
+
+<h3>Variables y objetivo</h3>
+<p>Para cada cliente calculamos, con sus compras de enero–febrero, el número de compras, los días con compra, los días desde la última compra, las unidades, el gasto total, el gasto y las unidades por compra, el precio medio, el porcentaje de compras con descuento y la participación de cada una de las 11 categorías. El objetivo es su gasto de marzo–abril. Las variables solo usan la primera ventana, así que el modelo nunca ve el futuro que predice (una prueba automática lo verifica). Dejamos fuera el identificador del cliente (en estos datos está correlacionado 0.999 con las unidades por compra, un artefacto del generador) y la ciudad (sin efecto; se usa solo para auditar el sesgo regional).</p>
+
+<h3>Línea base, modelos y búsqueda de hiperparámetros</h3>
+<p>La <b>línea base</b> es la regla que usaría Marketing sin un modelo: «el cliente gastará en marzo–abril lo mismo que en enero–febrero», ajustada por la diferencia de días (61 contra 59). Comparamos dos familias de modelos: un modelo <b>lineal regularizado</b> (ElasticNet con variables estandarizadas), fácil de explicar, y un <b>gradient boosting</b> (HistGradientBoosting), capaz de capturar relaciones no lineales. Separamos a los clientes 80/20 (79,007 de entrenamiento y 19,752 de prueba). Para cada familia, <b>Optuna</b> hizo 30 intentos minimizando el RMSE medio de una validación cruzada de 5 grupos, con los mismos grupos para ambas. El conjunto de prueba solo se usó al final.</p>
+
+<h3>Segmentación por valor</h3>
+<p>Seguimos la recomendación de agrupar a los clientes por lo que compran y por sus ventas. Primero probamos qué agrupaciones se sostienen: entrenamos K-Means por separado en cada periodo y medimos si los grupos coinciden (índice de Rand ajustado, ARI: 1 = mismos grupos, 0 = como al azar). Con 4 grupos, los segmentos por hábitos (frecuencia, recencia, descuento y las 11 categorías) tienen ARI 0.00, los RFM clásicos 0.10 y los de valor (unidades y gasto por compra) 0.78 (Figura 3). Por eso los grupos finales se forman con K-Means sobre las variables de valor, y las categorías y las ventas se usan para <b>describir</b> a cada grupo: cuánto gasta, cuánto del gasto futuro aporta y en qué categorías. Con una prueba chi-cuadrado y la V de Cramér medimos si la mezcla de categorías cambia entre grupos. Por último, comprobamos si darle al modelo el grupo, la categoría favorita y el gasto en cada categoría mejora la predicción.</p>
+
+<h2>5. Selección del modelo</h2>
+<table>
+  <tr><th>Familia</th><th>Hiperparámetros que buscó Optuna</th><th class="n">RMSE de validación cruzada</th></tr>
+  <tr class="destacado"><td>ElasticNet (lineal)</td><td><code>alpha</code> 0.0001–100 y <code>l1_ratio</code> 0.01–1</td><td class="n">4,761</td></tr>
+  <tr><td>HistGradientBoosting</td><td>tasa de aprendizaje, árboles, profundidad, hojas mínimas y regularización L2</td><td class="n">4,763</td></tr>
+</table>
+<p>Definimos la regla de selección antes de ver los resultados: el gradient boosting solo reemplaza al lineal si baja el RMSE de validación cruzada en más de 1%. Empataron (el gradient boosting fue 0.03% peor), así que elegimos el <b>modelo lineal</b>. No pierde precisión, se explica en una frase y se puede implementar en una hoja de cálculo. Optuna llevó la regularización casi a cero (<code>alpha</code> = 0.0003), señal de que no hay variables de ruido que castigar.</p>
+<p>Para saber si quedaba señal sin aprovechar calculamos una <b>referencia casi óptima</b>: el gasto medio de los clientes de entrenamiento según sus unidades por compra (1 a 25). Obtiene el mismo R² que los dos modelos (0.853). Ningún modelo puede hacerlo mejor con estos datos: el error restante viene de la frecuencia y de los precios de lo que se compra, que son azar.</p>
+
+<h2>6. Resultados</h2>
+<h3>Modelo de valor futuro</h3>
+<table>
+  <tr><th>Método</th><th class="n">MAE</th><th class="n">RMSE</th><th class="n">R²</th><th class="n">Captura top 10%</th><th class="n">Top 20%</th><th class="n">Top 30%</th></tr>
+  <tr><td>Al azar</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">10.0%</td><td class="n">20.0%</td><td class="n">30.0%</td></tr>
+  <tr><td>Línea base (mismo gasto que antes)</td><td class="n">4,691</td><td class="n">6,738</td><td class="n">0.70</td><td class="n">17.4%</td><td class="n">33.4%</td><td class="n">48.1%</td></tr>
+  <tr class="destacado"><td>Modelo lineal (ElasticNet + Optuna)</td><td class="n">3,273</td><td class="n">4,688</td><td class="n">0.85</td><td class="n">18.6%</td><td class="n">35.3%</td><td class="n">50.0%</td></tr>
+</table>
+<p class="nota">19,752 clientes de prueba que no se usaron para entrenar ni para elegir hiperparámetros.</p>
+<figure class="media">
+  <img src="../figuras/captura_campana.png" alt="Gasto futuro captado por el top 20% de cada método">
+  <figcaption><b>Figura 4.</b> Porcentaje del gasto de marzo–abril que concentra el 20% de clientes elegido por cada método.</figcaption>
+</figure>
+<ul>
+  <li><b>Mejora sobre la línea base:</b> +1.94 puntos de captura en el top 20% (+5.8% relativo). Con 1,000 remuestreos bootstrap pareados, el intervalo de confianza del 95% va de +1.76 a +2.11 puntos, y el 100% de los remuestreos muestra mejora.</li>
+  <li><b>Por qué pierde la línea base:</b> arrastra el azar de enero–febrero. Quien compró muchas veces por suerte no lo repite (regresión a la media); el modelo se fija en lo que sí se repite, la cantidad por compra.</li>
+  <li><b>Una variable explica casi todo.</b> Al barajar las unidades por compra, el RMSE en prueba sube unos 12,300; ninguna otra lo sube más de 6. Las demás variables (frecuencia, recencia, categorías, descuento) no aportan.</li>
+  <li><b>Sin sesgo regional:</b> el porcentaje de clientes elegidos por ciudad va de 12.7% a 27.0% (media 20%, unos 206 clientes de prueba por ciudad), dentro de lo esperado por azar con muestras de ese tamaño. El modelo no usa la ciudad.</li>
+</ul>
+
+<h3>Grupos de clientes por valor</h3>
+<table>
+  <tr><th>Grupo</th><th class="n">Clientes</th><th class="n">Unidades<br>por compra</th><th class="n">Gasto<br>por compra</th><th class="n">Gasto medio<br>ene–feb</th><th class="n">% del gasto<br>mar–abr</th><th class="n">Siguen en<br>el grupo</th></tr>
+  <tr><td class="grupo">Compra pequeña</td><td class="n">24,394 (24.7%)</td><td class="n">3.6</td><td class="n">176</td><td class="n">5,448</td><td class="n">6.9%</td><td class="n">97.4%</td></tr>
+  <tr><td class="grupo">Compra mediana</td><td class="n">25,055 (25.4%)</td><td class="n">9.9</td><td class="n">481</td><td class="n">14,891</td><td class="n">19.3%</td><td class="n">91.8%</td></tr>
+  <tr><td class="grupo">Compra grande</td><td class="n">25,322 (25.6%)</td><td class="n">16.3</td><td class="n">793</td><td class="n">24,579</td><td class="n">32.1%</td><td class="n">84.9%</td></tr>
+  <tr class="destacado"><td class="grupo">Compra muy grande</td><td class="n">23,988 (24.3%)</td><td class="n">22.4</td><td class="n">1,120</td><td class="n">34,665</td><td class="n">41.8%</td><td class="n">90.8%</td></tr>
+</table>
+<p class="nota">K-Means con 4 grupos sobre unidades y gasto por compra de enero–febrero (silueta 0.53). «Siguen en el grupo»: % de clientes que quedan en el mismo grupo al reasignarlos con sus compras de marzo–abril. Todos los grupos compran en promedio 31 veces en dos meses.</p>
+<figure class="media">
+  <img src="../figuras/segmentos_valor.png" alt="Clientes y gasto futuro por grupo">
+  <figcaption><b>Figura 5.</b> Porcentaje de los clientes y del gasto de marzo–abril de cada grupo.</figcaption>
+</figure>
+<figure>
+  <img src="../figuras/categorias_por_segmento.png" alt="Mezcla de categorías por grupo">
+  <figcaption><b>Figura 6.</b> Porcentaje de las compras de cada grupo que va a cada categoría. Las filas son prácticamente iguales.</figcaption>
+</figure>
+<ul>
+  <li><b>Los grupos son estables:</b> el 91.1% de los clientes queda en el mismo grupo dos meses después.</li>
+  <li><b>Los grupos se diferencian por cuánto compran cada vez, no por cuántas veces:</b> todos compran unas 31 veces en dos meses; el grupo «Compra muy grande» compra 6 veces más unidades por línea que el de «Compra pequeña».</li>
+  <li><b>La mezcla de categorías es la misma en todos los grupos</b> (chi-cuadrado p = 0.11; V de Cramér 0.002, donde 0 = misma mezcla). En cada categoría, el grupo «Compra muy grande» aporta cerca del 42% del gasto y el de «Compra pequeña» cerca del 7%.</li>
+  <li><b>Agregar grupos y categorías al modelo no lo mejora:</b> con el grupo, la categoría favorita y el gasto en cada categoría como variables adicionales, el RMSE en prueba pasa de 4,688 a 4,689 y la captura del top 20% se mantiene en 35.3%. El grupo resume información que el modelo ya tiene, y las categorías no anticipan el gasto.</li>
+</ul>
+
+<h2>7. Interpretación para el negocio</h2>
+<p>El valor de un cliente lo define una sola cosa: cuántas unidades lleva cada vez que compra. Esa cantidad es estable y se puede medir con dos meses de historia. Lo demás que suele usarse para segmentar (cuándo compró por última vez, cada cuánto compra, qué categorías prefiere, dónde vive) se comporta como azar en estos datos y no anticipa nada.</p>
+<p>Eso tiene dos consecuencias para Marketing. Primero, conviene elegir a quién contactar por <b>gasto esperado</b> y no por gasto pasado: la regla de gasto pasado premia a quien tuvo un periodo de suerte y deja fuera a clientes valiosos que compraron menos veces de lo normal. Segundo, los grupos útiles son grupos de <b>tamaño de compra</b>: el grupo «Compra muy grande» es una cuarta parte de los clientes y deja el 42% del gasto, y el 91% sigue en su grupo de un periodo a otro, así que es una base confiable para planificar. Como todos los grupos compran la misma mezcla de categorías, no hay una categoría que «pertenezca» a un grupo: la diferencia entre grupos es de volumen.</p>
+<p>El modelo entrega una lista de los 98,759 clientes ordenada por su gasto predicho para mayo–junio (con sus compras de marzo–abril) y marca al 20% de la campaña (<code>lista_campana.csv</code>). La tabla <code>grupos_clientes.csv</code> agrega a cada cliente su grupo de tamaño de compra.</p>
+
+<h2>8. Recomendaciones</h2>
+<ol>
+  <li><b>Dirigir la campaña al 20% de clientes con mayor gasto predicho</b>, usando la lista del modelo y no el gasto del último periodo. Cubre el 35.3% del gasto futuro.</li>
+  <li><b>Diseñar la oferta por tamaño de compra, no por categoría.</b> Para «Compra muy grande» y «Compra grande», beneficios por volumen (precio por caja, envío a domicilio, programa de lealtad por unidades). Para «Compra pequeña» y «Compra mediana», ofertas que suban las unidades por compra (paquetes de 2×1 o de varias unidades), que es la palanca que mueve su valor.</li>
+  <li><b>Hacer una campaña nacional con el surtido completo:</b> no hay ciudades, horarios, días ni categorías que prioricen a un grupo de clientes.</li>
+  <li><b>No contar con el descuento como gancho por sí solo:</b> se compran las mismas 13 unidades por línea con o sin descuento.</li>
+  <li><b>Medir el efecto real de la campaña con un grupo de control:</b> reservar al azar una parte de los clientes elegidos sin contactar y comparar su gasto con los contactados. Es la única forma de saber cuánto gasto agrega la campaña.</li>
+  <li><b>Actualizar la lista cada dos meses</b> con la historia más reciente, corriendo <code>kedro run</code>.</li>
+</ol>
+
+<h2>9. Limitaciones, sesgos y riesgos</h2>
+<ul>
+  <li><b>Datos sintéticos.</b> La frecuencia sin memoria entre periodos, las ventas parejas las 24 horas y la mezcla de categorías idéntica no son realistas. Con datos reales probablemente habría más señal en frecuencia, recencia y categorías, y un gradient boosting o una segmentación por hábitos podría funcionar mejor. Antes de usar estas conclusiones con datos reales hay que repetir la prueba de estabilidad.</li>
+  <li><b>Predecir gasto no es predecir respuesta.</b> El modelo dice quién va a gastar más, no quién cambia su compra por recibir la campaña. Los 39 millones son gasto <i>cubierto</i> por la campaña, no ingreso adicional. Para medir el efecto se necesita un experimento A/B (recomendación 5) y, con esos datos, un modelo de <i>uplift</i>.</li>
+  <li><b>Poca historia.</b> Solo hay cuatro meses completos, sin estacionalidad ni validación en otro periodo del año.</li>
+  <li><b>Sin abandono.</b> Ningún cliente dejó de comprar en marzo–abril. Con datos reales haría falta un modelo de dos etapas: si comprará y cuánto.</li>
+  <li><b>Precisión desigual.</b> El error crece con el gasto: las predicciones individuales de los clientes grandes son menos precisas, aunque el orden entre clientes se mantiene.</li>
+  <li><b>Riesgo de saturación.</b> Contactar siempre al mismo grupo puede cansar a esos clientes y descuidar al resto. El grupo de control y la actualización periódica de la lista lo mitigan.</li>
+  <li><b>Sesgo regional.</b> Lo auditamos y no lo encontramos: el modelo no usa la ciudad y la proporción de elegidos por ciudad está dentro de lo esperado por azar.</li>
+</ul>
+
+<h2>10. Conclusión</h2>
+<p>La pregunta era a qué clientes dirigir la próxima campaña. La respuesta es: a los que más van a gastar, y lo que mejor anticipa ese gasto es cuántas unidades compran cada vez. Un modelo lineal simple, ajustado con Optuna, llega al límite de lo que estos datos permiten predecir y supera de forma consistente a la regla de gasto pasado (+1.9 puntos de captura, unos 39 millones de gasto futuro más dentro de la campaña). Al agrupar a los clientes como nos recomendaron, por sus ventas y por categoría, encontramos cuatro grupos estables de tamaño de compra que compran la misma mezcla de categorías. Por eso la estrategia es nacional, con el surtido completo y ofertas pensadas para el volumen de cada grupo. Todo el proceso es reproducible con <code>kedro run</code> y se valida automáticamente en cada cambio del repositorio.</p>
+
+<h2>Referencias</h2>
+<p class="nota">
+Dataset de ventas de una cadena de supermercados compartido por el curso Machine Learning for Business, UFM (7 tablas, enero–mayo de 2018).<br>
+Chapman, P. et al. (2000). <i>CRISP-DM 1.0: Step-by-step data mining guide</i>.<br>
+Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. <i>JMLR</i>, 12, 2825–2830.<br>
+Akiba, T. et al. (2019). Optuna: A Next-generation Hyperparameter Optimization Framework. <i>KDD</i>.<br>
+Kedro (QuantumBlack, McKinsey &amp; Company): <a href="https://kedro.org">kedro.org</a>. Herramientas adicionales: pandas, SciPy, matplotlib, Ruff y GitHub Actions.
+</p>
+
+<h2 class="salto">Anexo A. Parámetros y por qué los elegimos</h2>
+<p class="nota">Todos están en <code>conf/base/parameters_*.yml</code> y se pueden cambiar sin tocar el código. La semilla 42 se usa en todos los procesos aleatorios para que cada corrida dé los mismos resultados.</p>
+<table class="partible parametros">
+  <colgroup><col style="width:27%"><col style="width:19%"><col style="width:54%"></colgroup>
+  <tr><th>Parámetro</th><th>Valor</th><th>Por qué</th></tr>
+  <tr><td colspan="3"><b>Limpieza</b> (<code>parameters_carga_limpieza.yml</code>)</td></tr>
+  <tr><td><code>eliminar_ventas_sin_fecha</code></td><td>sí</td><td>El 1% de las ventas no tiene fecha y no se puede asignar a la ventana de observación ni a la del objetivo.</td></tr>
+  <tr><td><code>cantidad_minima</code>, <code>descuento_maximo</code></td><td>1 y 1.0</td><td>Rangos válidos: una cantidad menor a 1 o un descuento mayor a 100% sería un error de captura. En estos datos no hay ninguno, pero el pipeline queda protegido.</td></tr>
+  <tr><td colspan="3"><b>Ventanas de tiempo</b> (<code>parameters_transformacion.yml</code>)</td></tr>
+  <tr><td><code>inicio_observacion</code>, <code>corte</code>, <code>fin_objetivo</code></td><td>1-ene, 1-mar y 1-may de 2018</td><td>Dos meses completos para describir al cliente y los dos siguientes como objetivo, de duración casi igual (59 y 61 días). Mayo solo tiene 9 días y queda fuera.</td></tr>
+  <tr><td colspan="3"><b>Exploración</b> (<code>parameters_exploracion.yml</code>)</td></tr>
+  <tr><td><code>k_segmentos</code></td><td>3, 4 y 5</td><td>Los tamaños habituales de una segmentación de marketing; probar varios evita que la conclusión dependa de un solo k.</td></tr>
+  <tr><td><code>conjuntos_segmentacion</code></td><td>RFM, hábitos y valor</td><td>Las tres formas típicas de segmentar clientes: la clásica (recencia, frecuencia, gasto), por comportamiento (cuándo y qué compra) y por valor.</td></tr>
+  <tr><td><code>muestra_silueta</code></td><td>5,000</td><td>El cálculo de la silueta crece con el cuadrado de los clientes; con 5,000 el resultado es estable y tarda segundos.</td></tr>
+  <tr><td colspan="3"><b>Modelo</b> (<code>parameters_entrenamiento.yml</code>)</td></tr>
+  <tr><td><code>proporcion_prueba</code></td><td>0.2</td><td>Deja 19,752 clientes de prueba, suficientes para un intervalo de confianza angosto de la mejora (±0.2 puntos), y 79,007 para entrenar.</td></tr>
+  <tr><td><code>variables</code></td><td>9 de comportamiento + 11 de categoría</td><td>Todo lo que se puede medir del cliente en ene–feb. Se excluyen el identificador (artefacto del generador), la ciudad (sin efecto; se usa para auditar) y las compras de mar–abr (son del futuro).</td></tr>
+  <tr><td><code>tolerancia_rmse</code></td><td>1%</td><td>El gradient boosting solo reemplaza al lineal si mejora más de 1%: por menos no vale la pena perder interpretabilidad y facilidad de implementación. Se fijó antes de ver los resultados.</td></tr>
+  <tr><td colspan="3"><b>Optuna</b> (<code>parameters_entrenamiento.yml</code>)</td></tr>
+  <tr><td><code>n_trials</code></td><td>30 por familia</td><td>Suficientes: el lineal llegó a menos de 0.1% de su mejor resultado desde el primer intento y el gradient boosting en el quinto. Con 30, la corrida completa tarda unos 8 minutos.</td></tr>
+  <tr><td><code>n_splits</code></td><td>5</td><td>Validación cruzada estándar: cada intento se evalúa en 5 particiones, así una partición con suerte no decide los hiperparámetros. Ambas familias usan los mismos grupos.</td></tr>
+  <tr><td><code>alpha</code>, <code>l1_ratio</code> (lineal)</td><td>0.0001–100 (escala log) y 0.01–1</td><td>Cubren desde casi no regularizar hasta regularizar fuerte, y desde Ridge hasta Lasso. Optuna eligió casi no regularizar.</td></tr>
+  <tr><td>Rangos del gradient boosting</td><td>tasa 0.01–0.3; 50–300 árboles; profundidad 2–8; hojas 20–400; L2 hasta 10</td><td>Rangos habituales que van de modelos simples (pocos árboles poco profundos) a complejos, para que la comparación con el lineal sea justa.</td></tr>
+  <tr><td colspan="3"><b>Evaluación</b> (<code>parameters_evaluacion.yml</code>)</td></tr>
+  <tr><td><code>fraccion_campana</code></td><td>20%</td><td>Supuesto de presupuesto: Marketing contacta a 1 de cada 5 clientes. Se reportan también 10%, 30% y 50% para otros presupuestos.</td></tr>
+  <tr><td><code>n_bootstrap</code></td><td>1,000</td><td>Remuestreos suficientes para un intervalo de confianza del 95% estable.</td></tr>
+  <tr><td><code>repeticiones_importancia</code>, <code>muestra_importancia</code></td><td>5 y 5,000</td><td>La importancia por permutación se repite 5 veces para promediar el azar del barajado, sobre 5,000 clientes para que tarde poco.</td></tr>
+  <tr><td><code>segmentos_valor</code></td><td>Top 20%, Alto 30%, Medio 30%, Bajo 20%</td><td>Niveles de prioridad de la lista de campaña; «Top» coincide con el 20% de la campaña.</td></tr>
+  <tr><td colspan="3"><b>Segmentación</b> (<code>parameters_segmentacion.yml</code>)</td></tr>
+  <tr><td><code>variables</code></td><td>unidades y gasto por compra</td><td>Es el conjunto más estable (ARI 0.78). Agregar el gasto total lo baja a 0.63, porque arrastra el azar de la frecuencia.</td></tr>
+  <tr><td><code>nombres</code> (k)</td><td>4 grupos</td><td>Con 3, 4 y 5 grupos la separación es parecida (silueta 0.56, 0.53 y 0.50). Elegimos 4 porque el grupo de más valor queda cerca del tamaño de la campaña (24% contra 20%) y da un grupo intermedio más para diferenciar la oferta.</td></tr>
+  <tr><td colspan="3"><b>Muestra para el CI</b> (<code>conf/muestra/</code>)</td></tr>
+  <tr><td><code>n_trials</code>, <code>n_splits</code></td><td>5 y 3</td><td>El CI solo verifica que todo corra de principio a fin; con la muestra de 2,000 clientes termina en segundos.</td></tr>
+</table>
+
+</body>
+</html>

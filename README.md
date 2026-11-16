@@ -24,7 +24,7 @@ George Albadr · Gian Paolo · Milton Beltrán.
 - **Sin diferencias regionales:** gasto por cliente igual en las 96 ciudades (prueba F, p = 0.83).
 - **Sin patrones de hora, día ni descuento:** 24 horas parejas, ingreso diario con 0.55% de variación, mismas unidades con o sin descuento.
 
-Detalle y decisiones en [`docs/decisiones.md`](docs/decisiones.md).
+Detalle y decisiones en [`docs/decisiones.md`](docs/decisiones.md). Reporte final, con el proceso del EDA, cómo armamos el código y el porqué de cada parámetro (Anexo A): [`docs/reporte/reporte.pdf`](docs/reporte/reporte.pdf).
 
 ## Resultados del modelo
 
@@ -38,12 +38,28 @@ Sobre 19,752 clientes de prueba que no se usaron para entrenar ni para ajustar h
 | Línea base (mismo gasto que en ene–feb) | 4,691 | 6,738 | 0.70 | 33.4% |
 | **Modelo lineal (ElasticNet + Optuna)** | **3,273** | **4,688** | **0.85** | **35.3%** |
 | Gradient boosting (HistGB + Optuna) | 3,272 | 4,688 | 0.85 | 35.3% |
-| Oráculo (conoce el futuro) | 0 | 0 | 1.00 | 37.7% |
 
 - **Modelo elegido: lineal.** El gradient boosting con Optuna empata (RMSE de CV 4,763 vs. 4,761); por la regla de selección se queda el modelo más simple, que es más fácil de explicar e implementar.
-- **Mejora sobre la línea base:** +1.9 puntos del gasto futuro dentro de la campaña (IC 95% bootstrap: +1.8 a +2.1), unos **39 millones** de gasto de mar–abr adicional cubierto (extrapolado a toda la base desde el conjunto de prueba). El modelo cierra el 87% de la brecha entre elegir al azar y el oráculo.
+- **Mejora sobre la línea base:** +1.9 puntos del gasto futuro dentro de la campaña (IC 95% bootstrap: +1.8 a +2.1), unos **39 millones** de gasto de mar–abr adicional cubierto (extrapolado a toda la base desde el conjunto de prueba).
 - **Una sola variable explica casi todo:** las unidades por compra. El resto del gasto es azar (frecuencia Poisson y precios al azar) y ningún modelo lo puede predecir.
 - **Lista de campaña:** `data/07_model_output/lista_campana.csv` ordena a los 98,759 clientes por gasto predicho para may–jun (con su comportamiento de mar–abr) y marca el 20% a contactar.
+
+## Grupos de clientes por valor
+
+![Grupos por valor](docs/figuras/segmentos_valor.png)
+
+Siguiendo la recomendación de agrupar a los clientes por lo que compran y por sus ventas, el pipeline `segmentacion` forma 4 grupos con K-Means sobre lo único que se repite del cliente (unidades y gasto por compra de ene–feb) y los describe por ventas y categorías:
+
+| Grupo | Clientes | Unidades por compra | Gasto medio ene–feb | % del gasto mar–abr | Siguen en el grupo |
+|---|---|---|---|---|---|
+| Compra pequeña | 24.7% | 3.6 | 5,448 | 6.9% | 97.4% |
+| Compra mediana | 25.4% | 9.9 | 14,891 | 19.3% | 91.8% |
+| Compra grande | 25.6% | 16.3 | 24,579 | 32.1% | 84.9% |
+| **Compra muy grande** | **24.3%** | **22.4** | **34,665** | **41.8%** | **90.8%** |
+
+- **Estables:** el 91.1% de los clientes queda en el mismo grupo al reasignarlo con sus compras de mar–abr.
+- **Misma mezcla de categorías en todos los grupos** (chi-cuadrado p = 0.11, V de Cramér 0.002): los grupos difieren en volumen, no en qué compran ([`categorias_por_segmento.png`](docs/figuras/categorias_por_segmento.png)).
+- **Comprobación:** agregar al modelo el grupo, la categoría favorita y el gasto por categoría no lo mejora (RMSE 4,688 → 4,689; captura del top 20% igual, 35.3%). El modelo final se mantiene.
 
 ## Instalación
 
@@ -87,8 +103,9 @@ ruff check . && ruff format --check .
 | `exploracion` | `medir_estabilidad`, `evaluar_segmentacion`, `perfilar_regiones`, `perfilar_tiempo` y 3 gráficas | JSON y PNG en `data/08_reporting/` |
 | `entrenamiento` | `dividir_clientes`, `optimizar_lineal`, `optimizar_gradient_boosting`, `seleccionar_modelo` | Modelos en `data/06_models/`, `intentos_optuna.csv` |
 | `evaluacion` | `predecir_prueba`, `calcular_metricas`, `explicar_modelo`, `auditar_ciudades`, `puntuar_clientes` y 2 gráficas | `metricas_modelo.json`, `importancia_variables.json`, `auditoria_ciudades.csv`, `lista_campana.csv` |
+| `segmentacion` | `segmentar_clientes`, `perfilar_segmentos`, `comprobar_variables_grupo` y 2 gráficas | `grupos_clientes.csv`, `modelo_grupos.pkl`, `perfil_segmentos.csv`, `mezcla_categorias_segmento.csv`, `resumen_segmentacion.json`, `comprobacion_variables_grupo.json` |
 
-Parámetros en `conf/base/parameters_*.yml` (ventanas de tiempo, limpieza, segmentación) y datos en `conf/base/catalog.yml`.
+Parámetros en `conf/base/parameters_*.yml` (limpieza, ventanas de tiempo, exploración, modelo, Optuna, evaluación y segmentación) y datos en `conf/base/catalog.yml`.
 
 ## Estructura
 
@@ -96,7 +113,7 @@ Parámetros en `conf/base/parameters_*.yml` (ventanas de tiempo, limpieza, segme
 conf/base/           catálogo y parámetros
 conf/muestra/        catálogo que apunta a la muestra (CI)
 data/01_raw/muestra/ muestra versionada
-docs/                decisiones, plan de trabajo, figuras, ERD
+docs/                reporte (PDF), decisiones, plan de trabajo, figuras, ERD
 notebooks/           exploración (con resultados guardados)
 scripts/             descarga del dataset y creación de la muestra
 src/valor_clientes/  pipelines y nodos
@@ -109,4 +126,4 @@ tests/               pruebas con pytest
 
 ## Fuentes
 
-Dataset de ventas de supermercado compartido por el curso (7 tablas, enero a mayo de 2018). Herramientas: Kedro, pandas, scikit-learn, SciPy y matplotlib.
+Dataset de ventas de supermercado compartido por el curso (7 tablas, enero a mayo de 2018). Herramientas: Kedro, pandas, scikit-learn, Optuna, SciPy y matplotlib.
