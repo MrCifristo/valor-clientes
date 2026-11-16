@@ -12,3 +12,10 @@ evaluacion:
   # Segmentos de la lista de campaña: proporción de clientes en cada uno, de mayor
   # a menor valor predicho. "Top" coincide con el 20% de la campaña.
   segmentos_valor: {Top: 0.2, Alto: 0.3, Medio: 0.3, Bajo: 0.2}
+  # Escenarios de ganancia (supuestos: el dataset no trae margen ni respuesta a
+  # campañas). aumento_compra = cuánto más compra un cliente contactado; margen =
+  # ganancia sobre esa venta extra. "central" es el escenario que se comunica.
+  escenarios_ganancia:
+    aumento_compra: [0.02, 0.05, 0.10]
+    margen: [0.2, 0.3]
+    central: {aumento_compra: 0.05, margen: 0.3}

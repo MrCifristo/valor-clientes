@@ -3,6 +3,7 @@
 from kedro.pipeline import Node, Pipeline
 
 from .nodes import (
+    buscar_patrones_categoria,
     evaluar_segmentacion,
     graficar_estabilidad,
     graficar_regiones,
@@ -40,6 +41,12 @@ def create_pipeline(**kwargs) -> Pipeline:
                 inputs="ventas_primarias",
                 outputs="perfil_temporal",
                 name="perfilar_tiempo",
+            ),
+            Node(
+                func=buscar_patrones_categoria,
+                inputs="ventas_primarias",
+                outputs="patrones_categoria",
+                name="buscar_patrones_categoria",
             ),
             Node(
                 func=graficar_estabilidad,

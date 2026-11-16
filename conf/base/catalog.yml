@@ -75,6 +75,11 @@ perfil_temporal:
   filepath: data/08_reporting/perfil_temporal.json
   save_args: {indent: 2, ensure_ascii: false}
 
+patrones_categoria:
+  type: json.JSONDataset
+  filepath: data/08_reporting/patrones_categoria.json
+  save_args: {indent: 2, ensure_ascii: false}
+
 grafica_estabilidad:
   type: matplotlib.MatplotlibDataset
   filepath: data/08_reporting/estabilidad_clientes.png
@@ -141,6 +146,11 @@ lista_campana:
 metricas_modelo:
   type: json.JSONDataset
   filepath: data/08_reporting/metricas_modelo.json
+  save_args: {indent: 2, ensure_ascii: false}
+
+escenarios_ganancia:
+  type: json.JSONDataset
+  filepath: data/08_reporting/escenarios_ganancia.json
   save_args: {indent: 2, ensure_ascii: false}
 
 importancia_variables:

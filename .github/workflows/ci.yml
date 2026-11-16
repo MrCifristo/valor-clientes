@@ -45,6 +45,7 @@ jobs:
           test -f data/08_reporting/segmentacion_kmeans.json
           test -f data/08_reporting/perfil_regional.json
           test -f data/08_reporting/perfil_temporal.json
+          test -f data/08_reporting/patrones_categoria.json
           test -f data/08_reporting/estabilidad_clientes.png
           test -f data/08_reporting/segmentacion_kmeans.png
           test -f data/08_reporting/perfil_regional.png
@@ -56,6 +57,7 @@ jobs:
           test -f data/07_model_output/lista_campana.csv
           test -f data/08_reporting/intentos_optuna.csv
           test -f data/08_reporting/metricas_modelo.json
+          test -f data/08_reporting/escenarios_ganancia.json
           test -f data/08_reporting/importancia_variables.json
           test -f data/08_reporting/auditoria_ciudades.csv
           test -f data/08_reporting/captura_campana.png

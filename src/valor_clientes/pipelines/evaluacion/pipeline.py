@@ -5,6 +5,7 @@ from kedro.pipeline import Node, Pipeline
 from .nodes import (
     auditar_ciudades,
     calcular_metricas,
+    estimar_ganancia,
     explicar_modelo,
     graficar_captura,
     graficar_prediccion,
@@ -41,6 +42,12 @@ def create_pipeline(**kwargs) -> Pipeline:
                 ],
                 outputs="metricas_modelo",
                 name="calcular_metricas",
+            ),
+            Node(
+                func=estimar_ganancia,
+                inputs=["metricas_modelo", "params:evaluacion.escenarios_ganancia"],
+                outputs="escenarios_ganancia",
+                name="estimar_ganancia",
             ),
             Node(
                 func=explicar_modelo,

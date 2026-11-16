@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 
 from valor_clientes.pipelines.exploracion.nodes import (
+    buscar_patrones_categoria,
     evaluar_segmentacion,
     graficar_estabilidad,
     graficar_regiones,
@@ -60,3 +61,24 @@ def test_graficas_se_generan(ventas_sinteticas, ventanas):
     ):
         assert isinstance(fig, plt.Figure)
         plt.close(fig)
+
+
+def test_patrones_de_categoria_al_azar_no_muestran_relacion(ventas_sinteticas):
+    # En los datos simulados la categoría se elige al azar en cada compra.
+    p = buscar_patrones_categoria(ventas_sinteticas)
+    assert 0.9 < p["afinidad_entre_categorias"]["lift_min"] <= 1.0
+    assert 1.0 <= p["afinidad_entre_categorias"]["lift_max"] < 1.1
+    sig = p["siguiente_compra"]
+    assert abs(sig["pct_misma_categoria"] - sig["pct_esperado_al_azar"]) < 3
+    rep = p["repetir_producto"]
+    assert abs(rep["pct_compras_repetidas"] - rep["pct_esperado_al_azar"]) < 3
+    for v in p["v_cramer_categoria_contra"].values():
+        assert v["v_cramer"] < 0.1
+    assert set(p["v_cramer_categoria_contra"]) == {
+        "ciudad",
+        "vendedor",
+        "hora",
+        "dia_semana",
+        "mes",
+    }
+    assert abs(p["correlacion_concentracion_vs_gasto"]) < 0.3

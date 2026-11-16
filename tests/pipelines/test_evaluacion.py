@@ -11,6 +11,7 @@ from valor_clientes.pipelines.entrenamiento.nodes import (
 from valor_clientes.pipelines.evaluacion.nodes import (
     auditar_ciudades,
     calcular_metricas,
+    estimar_ganancia,
     explicar_modelo,
     graficar_captura,
     graficar_prediccion,
@@ -122,3 +123,31 @@ def test_auditoria_elige_exactamente_la_fraccion_aun_con_empates():
     audit = auditar_ciudades(pred, {"fraccion_campana": 0.2})
     elegidos = (audit["clientes"] * audit["pct_elegidos"] / 100).sum()
     assert elegidos == pytest.approx(2)
+
+
+def test_ganancia_es_gasto_alcanzado_por_aumento_por_margen():
+    metricas = {
+        "modelo_final": "lineal",
+        "fraccion_campana": 0.2,
+        "por_modelo": {
+            "linea_base": {"captura": {"0.2": 0.30}},
+            "lineal": {"captura": {"0.2": 0.35}},
+        },
+        "impacto": {"gasto_total_objetivo": 1_000_000.0},
+    }
+    parametros = {
+        "aumento_compra": [0.05, 0.10],
+        "margen": [0.2, 0.3],
+        "central": {"aumento_compra": 0.05, "margen": 0.3},
+    }
+    g = estimar_ganancia(metricas, parametros)
+    assert g["gasto_alcanzado_adicional"]["vs_linea_base"] == pytest.approx(50_000)
+    assert g["gasto_alcanzado_adicional"]["vs_azar"] == pytest.approx(150_000)
+    assert len(g["escenarios"]) == 4
+    fila = next(
+        e for e in g["escenarios"] if e["aumento_compra"] == 0.1 and e["margen"] == 0.2
+    )
+    assert fila["ganancia_vs_linea_base"] == pytest.approx(1_000)
+    assert fila["ganancia_vs_azar"] == pytest.approx(3_000)
+    assert g["central"]["ganancia_vs_linea_base"] == pytest.approx(750)
+    assert "supuestos" in g

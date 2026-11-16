@@ -197,6 +197,81 @@ def calcular_metricas(
     return resultado
 
 
+def estimar_ganancia(
+    metricas: dict[str, Any], parametros: dict[str, Any]
+) -> dict[str, Any]:
+    """Traduce el gasto que alcanza la campaña a ganancia, bajo supuestos.
+
+    El dataset no trae margen, costo de campaña ni respuesta a campañas, así que
+    la ganancia solo puede darse como escenarios. Todas las estrategias
+    contactan al mismo número de clientes (``fraccion_campana``), por lo que la
+    campaña cuesta lo mismo con cualquiera; la diferencia está en cuánto gasto
+    futuro queda dentro de ella. Si la campaña aumenta la compra de los
+    contactados en ``aumento_compra`` y la empresa gana ``margen`` sobre esa
+    venta extra:
+
+        ganancia adicional = gasto alcanzado adicional × aumento × margen
+
+    El supuesto clave es que el aumento es **proporcional** al gasto de cada
+    cliente: por eso contactar a los que más gastan rinde más. Si la campaña
+    sumara una cantidad fija por cliente, daría igual a quién se contacta y la
+    ganancia frente a la línea base sería cero. Solo un grupo de control mide
+    cuál de los dos casos se cumple.
+
+    Args:
+        metricas: Salida de :func:`calcular_metricas`.
+        parametros: Parámetros ``evaluacion.escenarios_ganancia``: listas
+            ``aumento_compra`` y ``margen`` y el escenario ``central``.
+
+    Returns:
+        Gasto alcanzado adicional (frente a la línea base y al azar), la tabla
+        de escenarios, el escenario central y los supuestos en texto.
+    """
+    clave = str(metricas["fraccion_campana"])
+    final = metricas["por_modelo"][metricas["modelo_final"]]["captura"][clave]
+    base = metricas["por_modelo"]["linea_base"]["captura"][clave]
+    total = metricas["impacto"]["gasto_total_objetivo"]
+    adicional = {
+        "vs_linea_base": (final - base) * total,
+        "vs_azar": (final - metricas["fraccion_campana"]) * total,
+    }
+
+    def _escenario(aumento: float, margen: float) -> dict[str, float]:
+        return {
+            "aumento_compra": aumento,
+            "margen": margen,
+            "ganancia_vs_linea_base": adicional["vs_linea_base"] * aumento * margen,
+            "ganancia_vs_azar": adicional["vs_azar"] * aumento * margen,
+        }
+
+    central = parametros["central"]
+    resultado = {
+        "gasto_alcanzado_adicional": adicional,
+        "escenarios": [
+            _escenario(a, m)
+            for a in parametros["aumento_compra"]
+            for m in parametros["margen"]
+        ],
+        "central": _escenario(central["aumento_compra"], central["margen"]),
+        "supuestos": (
+            "Escenarios, no resultados: el dataset no trae margen, costo de campaña "
+            "ni respuesta de los clientes. Se supone que la campaña cuesta lo mismo "
+            "con cualquier estrategia (contacta al mismo número de clientes) y que "
+            "aumenta la compra de los contactados en proporción a su gasto. Si "
+            "sumara una cantidad fija por cliente, la ganancia frente a la línea "
+            "base sería cero."
+        ),
+    }
+    logger.info(
+        "Ganancia adicional en el escenario central (%.0f%% de aumento, %.0f%% de "
+        "margen): %.0f frente a la línea base",
+        central["aumento_compra"] * 100,
+        central["margen"] * 100,
+        resultado["central"]["ganancia_vs_linea_base"],
+    )
+    return resultado
+
+
 def explicar_modelo(
     prueba: pd.DataFrame,
     modelo_final: Pipeline,

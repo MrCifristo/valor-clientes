@@ -29,6 +29,8 @@ def test_pipelines_registrados():
         "seleccionar_modelo",
         "predecir_prueba",
         "calcular_metricas",
+        "estimar_ganancia",
+        "buscar_patrones_categoria",
         "puntuar_clientes",
         "segmentar_clientes",
         "perfilar_segmentos",

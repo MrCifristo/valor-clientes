@@ -224,6 +224,109 @@ def perfilar_tiempo(ventas: pd.DataFrame) -> dict[str, Any]:
     }
 
 
+def _v_cramer(a: pd.Series, b: pd.Series) -> dict[str, float]:
+    """V de Cramér y p-valor de la prueba chi-cuadrado entre dos variables."""
+    tabla = pd.crosstab(a, b)
+    chi2, p_valor, _, _ = stats.chi2_contingency(tabla)
+    v = np.sqrt(chi2 / (tabla.to_numpy().sum() * (min(tabla.shape) - 1)))
+    return {"v_cramer": round(float(v), 4), "p_valor": round(float(p_valor), 4)}
+
+
+def buscar_patrones_categoria(ventas: pd.DataFrame) -> dict[str, Any]:
+    """Busca patrones de compra por categoría más allá de la mezcla por cliente.
+
+    Cada prueba compara lo observado con lo que daría el azar:
+
+    - **Afinidad:** el *lift* entre pares de categorías (¿quien compra A compra
+      más B?). Sin afinidad, el lift es 1.
+    - **Siguiente compra:** cuántas veces la compra siguiente del cliente es de la
+      misma categoría, frente a la suma de los cuadrados de las participaciones.
+    - **Repetir producto:** % de compras de un producto que el cliente ya había
+      comprado, frente al esperado si eligiera productos al azar.
+    - **Relación con ciudad, vendedor, hora, día y mes:** V de Cramér.
+    - **Concentración:** correlación entre el índice de Herfindahl de la mezcla
+      de categorías del cliente y su gasto total.
+
+    Args:
+        ventas: Ventas primarias.
+
+    Returns:
+        Un resumen con el resultado de cada prueba y el ticket medio por categoría.
+    """
+    compro = pd.crosstab(ventas["cliente_id"], ventas["categoria"]).gt(0)
+    soporte = compro.mean()
+    conjunta = (compro.T.astype(int) @ compro.astype(int)) / len(compro)
+    lift = conjunta.to_numpy() / np.outer(soporte, soporte)
+    fuera_diagonal = lift[~np.eye(len(lift), dtype=bool)]
+
+    orden = ventas.sort_values(["cliente_id", "fecha"])
+    siguiente = orden.groupby("cliente_id")["categoria"].shift(-1)
+    hay_siguiente = siguiente.notna()
+    actual, siguiente = orden.loc[hay_siguiente, "categoria"], siguiente[hay_siguiente]
+    participacion = ventas["categoria"].value_counts(normalize=True)
+
+    repetida = orden.duplicated(["cliente_id", "producto_id"])
+    n_productos = ventas["producto_id"].nunique()
+    n = ventas.groupby("cliente_id").size().to_numpy(dtype=float)
+    distintos = n_productos * (1 - (1 - 1 / n_productos) ** n)
+
+    fecha = ventas["fecha"]
+    contra = {
+        "ciudad": ventas["ciudad"],
+        "vendedor": ventas["vendedor_id"],
+        "hora": fecha.dt.hour,
+        "dia_semana": fecha.dt.day_of_week,
+        "mes": fecha.dt.month,
+    }
+    gasto = ventas.pivot_table(
+        index="cliente_id", columns="categoria", values="ingreso", aggfunc="sum"
+    ).fillna(0.0)
+    total = gasto.sum(axis=1)
+    herfindahl = (gasto.div(total, axis=0) ** 2).sum(axis=1)
+    ticket = ventas.groupby("categoria")["ingreso"].mean()
+
+    resultado = {
+        "afinidad_entre_categorias": {
+            "pct_clientes_que_compran_cada_categoria_min_max": [
+                round(float(soporte.min()) * 100, 2),
+                round(float(soporte.max()) * 100, 2),
+            ],
+            "lift_min": round(float(fuera_diagonal.min()), 4),
+            "lift_max": round(float(fuera_diagonal.max()), 4),
+        },
+        "siguiente_compra": {
+            "pct_misma_categoria": round(float((actual == siguiente).mean()) * 100, 2),
+            "pct_esperado_al_azar": round(float((participacion**2).sum()) * 100, 2),
+            **_v_cramer(actual, siguiente),
+        },
+        "repetir_producto": {
+            "pct_compras_repetidas": round(float(repetida.mean()) * 100, 2),
+            "pct_esperado_al_azar": round(
+                float((n - distintos).sum() / n.sum()) * 100, 2
+            ),
+        },
+        "v_cramer_categoria_contra": {
+            nombre: _v_cramer(ventas["categoria"], serie)
+            for nombre, serie in contra.items()
+        },
+        "correlacion_concentracion_vs_gasto": round(
+            float(np.corrcoef(herfindahl, total)[0, 1]), 3
+        ),
+        "ticket_medio_por_categoria": {
+            k: round(float(v), 2) for k, v in ticket.sort_values().items()
+        },
+    }
+    logger.info(
+        "Categorías: lift %.3f–%.3f; misma categoría en la siguiente compra "
+        "%.2f%% (azar %.2f%%)",
+        resultado["afinidad_entre_categorias"]["lift_min"],
+        resultado["afinidad_entre_categorias"]["lift_max"],
+        resultado["siguiente_compra"]["pct_misma_categoria"],
+        resultado["siguiente_compra"]["pct_esperado_al_azar"],
+    )
+    return resultado
+
+
 def graficar_estabilidad(estabilidad: dict[str, Any]) -> plt.Figure:
     """Barra horizontal: correlación del mismo rasgo entre los dos periodos.
 
